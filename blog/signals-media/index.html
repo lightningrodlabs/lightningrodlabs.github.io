@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Voice and video without WebRTC · Lightningrod Labs</title>
+    <meta name="description" content="@lightningrodlabs/signals-media sends voice and low-rate video between peers over the message channel your app already has, with no WebRTC and no relay server. Version 0.2.2 carries what we learned in Presence, runs on Linux Tauri, and ships a skill so your coding agent can embed it.">
+    <meta name="author" content="Eric Harris-Braun">
+    <link rel="canonical" href="https://lightningrodlabs.org/blog/signals-media/">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lightningrod Labs">
+    <meta property="og:title" content="Voice and video without WebRTC">
+    <meta property="og:description" content="@lightningrodlabs/signals-media sends voice and low-rate video between peers over the message channel your app already has, with no WebRTC and no relay server. Version 0.2.2 carries what we learned in Presence, runs on Linux Tauri, and ships a skill so your coding agent can embed it.">
+    <meta property="og:url" content="https://lightningrodlabs.org/blog/signals-media/">
+    <meta property="og:image" content="https://lightningrodlabs.org/lrl_logo.png">
+    <meta property="article:published_time" content="2026-12-02">
+    <meta property="article:author" content="Eric Harris-Braun">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Voice and video without WebRTC">
+    <meta name="twitter:description" content="@lightningrodlabs/signals-media sends voice and low-rate video between peers over the message channel your app already has, with no WebRTC and no relay server. Version 0.2.2 carries what we learned in Presence, runs on Linux Tauri, and ships a skill so your coding agent can embed it.">
+    <meta name="twitter:image" content="https://lightningrodlabs.org/lrl_logo.png">
+
+    <link rel="stylesheet" type="text/css" href="../../style.css?v=20261008b" />
+    <link rel="stylesheet" href="https://use.typekit.net/kqq2ctu.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+  </head>
+
+  <body>
+
+    <button onclick="topFunction()" id="scroll-up-btn" title="Go to top"><i class="fa fa-angle-up"></i></button>
+
+
+    <div class="background-1" id="program">
+
+      <div class="header content-block" id="header">
+        <a class="logo" href="/">
+          <img src="../../lrl_logo.png" height="100%">
+          <h3 class="wordmark">Lightningrod Labs</h3>
+        </a>
+
+        <ul class="menu-expanded">
+          <li><a href="/#projects">projects</a></li>
+          <li><a href="/#about">about</a></li>
+          <li><a href="/blog">blog</a></li>
+        </ul>
+
+        <li class="social-link"><a style="text-align:right;" href="https://github.com/lightningrodlabs">
+              <img src="../../github-accent.svg" width="22" height="22" /></a></li>
+      </div>
+
+    </div>
+
+    <div class="background-4" id="blog">
+
+      <div class="main content-block">
+        <p class="post-back"><a href="/blog/">← All posts</a></p>
+
+        <article class="blog-post">
+            <h2 class="post-title">Voice and video without WebRTC</h2>
+            <div class="post-byline">
+                <img src="../../folks/eric.jpg" alt="" width="40" height="40">
+                <span><a href="http://eric.harris-braun.com">Eric Harris-Braun</a> · December 2, 2026</span>
+            </div>
+            <div class="blog-entry">
+                <p>
+                    In September I wrote about <a href="/blog/webrtc-peer/">removing the signaling server from WebRTC</a>,
+                    and I promised a post about the second library that came out of
+                    <a href="https://github.com/lightningrodlabs/presence">Presence</a>, our video-call tool for
+                    <a href="https://moss.social">Moss</a>. That post ended on a question: what do you do when WebRTC
+                    cannot connect at all? This is the answer. Today we published version 0.2.2 of
+                    <a href="https://www.npmjs.com/package/@lightningrodlabs/signals-media">@lightningrodlabs/signals-media</a>.
+                </p>
+                <p>
+                    The library sends voice and low-rate video between peers over any message channel. It uses no
+                    WebRTC, no <a href="https://developer.mozilla.org/en-US/docs/Glossary/ICE">ICE</a>, and no
+                    <a href="https://developer.mozilla.org/en-US/docs/Glossary/TURN">TURN</a> relay server. You bring
+                    the channel: Holochain signals, a WebSocket, or anything that moves a string to a peer. The
+                    library does the rest, from the microphone and camera on one side to the speaker and screen on
+                    the other.  
+                </p>
+                <p>
+                    I'm pretty happy with how well it works. The voice is <a href="https://opus-codec.org/">Opus</a>,
+                    the codec WebRTC uses, at 24 kbps and 48 kHz, so a voice sounds the way it does on any good call.
+                    The video is what we call a filmstrip: small JPEG frames, from 192 pixels at 6 frames per second
+                    up to 384 pixels at 15 frames per second. A WebRTC call commonly sends 720 pixels at 30 frames per
+                    second, so this is not HD video. It is enough to see who is talking and how they react, and it
+                    fits through a channel that was built for messages.
+                </p>
+
+                <h4>Why you would want this</h4>
+                <p>
+                    There are two cases. The first is a platform with no WebRTC at all. Linux apps built with
+                    <a href="https://tauri.app">Tauri</a> run on WebKitGTK, and the stock build of WebKitGTK leaves
+                    WebRTC out. <code>RTCPeerConnection</code> does not exist there. A call on that platform needs some
+                    other way to carry the media, and this library is one.
+                </p>
+                <p>
+                    The second case is a platform that has WebRTC, with two peers who cannot open a direct path to
+                    each other. The usual answer is a TURN server, which someone has to run and pay for. But a
+                    peer-to-peer app already has a channel that reaches the other peer, because the setup messages
+                    got through. You can send the media over that channel and run no relay server. Your app decides
+                    this per peer, and it can switch a peer back when a direct path appears.
+                </p>
+
+                <h4>What changed since the first version</h4>
+                <p>
+                    Version 0.1.0 was a straight extraction from Presence. Then in November we worked through real
+                    calls over poor connections, and Presence learned a lot. The 0.2 releases carry those
+                    lessons back into the library:
+                </p>
+                <ul>
+                    <li>Voice survives reordering. A message channel does not deliver in order. The old receiver
+                        dropped every frame that arrived after a later one, and in our field logs that was about
+                        15% of frames. The receiver now waits up to 120 ms for a late frame.</li>
+                    <li>Senders listen to receivers. Each receiver reports back what arrived and how late. A
+                        sender holds back when a peer falls behind, so a slow peer gets fresh audio and not a
+                        growing backlog.</li>
+                    <li>Video sets its own rate. It starts at 6 frames per second and 192 pixels, and it rises to
+                        15 frames per second and 384 pixels when the path can carry that. It drops video first when
+                        the path degrades, so voice keeps going.</li>
+                    <li>A camera that never delivers a frame no longer hangs the app. Some cameras do this on
+                        WebKitGTK. The call to start the camera now gives up after five seconds and reports the
+                        failure. Voice is not affected.</li>
+                    <li>Mute follows the microphone you are using now. If your app swaps the audio track, for a
+                        new device or a mix, the library judges mute by the new track. It also stops sending
+                        when a microphone ends, where before it sent silence.</li>
+                    <li>There is a complete Holochain example for Holochain 0.7.1 direct signals, with the zome
+                        half included.</li>
+                </ul>
+                <p>
+                    With 0.2.2, Presence itself runs on the package. We deleted the copies of this code that
+                    Presence kept, so the library you install is the code our own calls use. That round found the
+                    microphone fixes above.
+                </p>
+                <p>
+                    We ran it on real hardware. On a Linux laptop under WebKitGTK, two instances held a room with
+                    video at about 6 frames per second each way and no voice loss. The Chromium tests run on every
+                    change. Android, macOS, iOS and Windows are configured, and we did not run them yet. The
+                    <a href="https://github.com/lightningrodlabs/presence/blob/main-0.7/packages/signals-media/CHANGELOG.md">changelog</a>
+                    lists every change, the breaking ones first, and the cameras that WebKitGTK cannot read.
+                </p>
+
+                <h4>Hand it to your agent</h4>
+                <p>
+                    Getting this working has been lots back and forth with a coding agent, and there are many many gotchas.  
+                    So the package now ships an agent skill.  This one includes the steps to embed the library, the setup that 
+                    Tauri on Linux needs, and a table of the quiet failures with the cause of each. 
+                </p>
+                <p>
+                    To use the skill install the package, then copy the skill into your agent's skills directory. For Claude Code in
+                    a project, that is:
+                </p>
+<pre style="background:#f3f3f3; padding:.75em 1em; border-radius:3px; overflow-x:auto;"><code style="background:none; padding:0;">npm install @lightningrodlabs/signals-media
+mkdir -p .claude/skills
+cp -r node_modules/@lightningrodlabs/signals-media/skills/signals-media .claude/skills/</code></pre>
+                <p>
+                    Then ask for what you want, for example "add voice and video to this app with signals-media npm package, over
+                    our existing WebSocket". The skill points the agent at the guide, the API reference and the two
+                    example hosts, which all ship inside the package. The agent reads the documents for the version
+                    you installed, not whatever it remembers.
+                </p>
+                <p>
+                    You can read the
+                    <a href="https://github.com/lightningrodlabs/presence/blob/main-0.7/packages/signals-media/skills/signals-media/SKILL.md">skill</a>
+                    yourself, and it is a good one-page summary for humans too. The longer path is the
+                    <a href="https://github.com/lightningrodlabs/presence/blob/main-0.7/packages/signals-media/GUIDE.md">developer guide</a>.
+                </p>
+
+                <h4>Gaps</h4>
+                <p>
+                    The package has no echo cancellation beyond what the browser gives you, and it does not repair lost
+                    packets. Every send goes to the whole set of peers you name. Under Holochain that makes the
+                    experience least-common-denominator: one signal carries the same media to everyone, so the
+                    sender has to back off to the slowest channel in the room. One peer on a poor connection lowers
+                    the video for all. And it does not replace WebRTC
+                    where WebRTC connects directly: a direct path carries far better video. Use this where there is
+                    no WebRTC, or where the alternative is a relay server you would have to run.
+                </p>
+                <p>
+                    If you build something with it, or your agent does, please
+                    <a href="https://github.com/lightningrodlabs/presence/issues">tell us</a> how it went.
+                </p>
+            </div>
+        </article>
+
+        <p class="post-back"><a href="/blog/">← All posts</a></p>
+      </div>
+
+    </div>
+
+    <br />
+
+    <div class="background-footer">
+
+      <div class="content-block footer">
+        <p class="center">
+           <footnote>© 2021-2026 Harris-Braun Enterprises, LLC</footnote>
+        </p>
+      </div>
+    </div>
+
+    <script>
+        // Create a clone of the menu, right next to original.
+        $('.header').addClass('original').clone().insertAfter('.header').addClass('cloned').css('position', 'fixed').css('top', '0').css('margin-top', '0').css('z-index', '500').removeClass('original').hide();
+
+        scrollIntervalID = setInterval(stickIt, 10);
+
+
+        function stickIt() {
+
+            var orgElementPos = $('.original').offset();
+            orgElementTop = orgElementPos.top;
+
+            if ($(window).scrollTop() >= (orgElementTop)) {
+                // scrolled past the original position; now only show the cloned, sticky element.
+
+                // Cloned element should always have same left position and width as original element.
+                orgElement = $('.original');
+                coordsOrgElement = orgElement.offset();
+                leftOrgElement = coordsOrgElement.left;
+                widthOrgElement = orgElement.css('width');
+                $('.cloned').css('left', leftOrgElement + 'px').css('top', 0).css('width', widthOrgElement).show();
+                $('.original').css('visibility', 'hidden');
+            } else {
+                // not scrolled past the menu; only show the original menu.
+                $('.cloned').hide();
+                $('.original').css('visibility', 'visible');
+            }
+        }
+
+    </script>
+
+    <script>
+
+        // When the user scrolls down 20px from the top of the document, show the button
+        window.onscroll = function () { scrollFunction() };
+
+        function scrollFunction() {
+            if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
+                document.getElementById("scroll-up-btn").style.display = "block";
+            } else {
+                document.getElementById("scroll-up-btn").style.display = "none";
+            }
+        }
+
+        // When the user clicks on the button, scroll to the top of the document
+        function topFunction() {
+            document.body.scrollTop = 0; // For Safari
+            document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
+        }
+
+    </script>
+
+  </body>
+
+</html>
